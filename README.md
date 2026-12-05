@@ -1,8 +1,8 @@
-# 📦 E-Commerce Delivery Performance: Why 56% of Orders Arrive Late
+# E-Commerce Delivery Performance Analysis
 
 **End-to-end analysis of 50,000 e-commerce orders (2026) using Python (pandas, seaborn), SQL Server and Tableau, to find why more than half of all orders arrive late, where the delay starts, and what it costs in ratings and returns.**
 
-📊 [View Live Tableau Dashboard](https://public.tableau.com/app/profile/sahil.bhowad/viz/E-CommerceShippingDeliveryPerformanceAnalysis/ExecutiveOverview?publish=yes) | 📓 [View Notebook](https://github.com/SahilBhowad/ecommerce-delivery-bottleneck-analysis/blob/main/notebook/e-commerce_delivery_analysis.ipynb) | 🗄️ [View SQL Queries](https://github.com/SahilBhowad/ecommerce-delivery-bottleneck-analysis/blob/main/sql/e-commerce_delivery_analysis.sql) | 📥 [Download Tableau File](https://github.com/SahilBhowad/ecommerce-delivery-bottleneck-analysis/blob/main/tableau/E-Commerce%20Shipping%20%26%20Delivery%20Performance%20Analysis.twbx) | 📦 50,000 Orders Analyzed
+📊 [View Live Tableau Dashboard](https://public.tableau.com/app/profile/sahil.bhowad/viz/E-CommerceShippingDeliveryPerformanceAnalysis/ExecutiveOverview?publish=yes) | 📓 [View Notebook](https://github.com/SahilBhowad/ecommerce-delivery-bottleneck-analysis/blob/main/notebook/e-commerce_delivery_analysis.ipynb) | 📥 [Download Tableau File](https://github.com/SahilBhowad/ecommerce-delivery-bottleneck-analysis/blob/main/tableau/E-Commerce%20Shipping%20%26%20Delivery%20Performance%20Analysis.twbx) | 🗄️ [View SQL Scripts](https://github.com/SahilBhowad/ecommerce-delivery-bottleneck-analysis/blob/main/sql/e-commerce_delivery_analysis.sql) | 📦 50,000 Orders Analyzed
 
 ---
 
@@ -22,6 +22,8 @@ Imagine you run operations for an e-commerce company. Customers are complaining 
 
 ## 💡 The Story in One Minute
 
+Here is the short version before the detail.
+
 * **How big is the problem?** **56.3%** of orders arrive late. Only 1 in 3 arrives on time, and the rate stays between 55.5% and 57.7% every month. It is built into the process, not a seasonal blip.
 * **Where does it start?** Inside the warehouse. Delayed orders spend **16.6 hours** in processing vs **8.8 hours** for early orders.
 * **Which route is the worst?** **GlobalExpress + International** is **77.6%** late. International is the weakest method for every carrier, and it is also the most expensive.
@@ -33,6 +35,8 @@ These are patterns in one year of orders, not proof of why they happen.
 ---
 
 ## 🛠️ Tools & Approach
+
+Here is how I got from the raw data to those results.
 
 | Stage | What I did |
 |---|---|
@@ -72,6 +76,8 @@ These are patterns in one year of orders, not proof of why they happen.
 
 ## 🔎 Findings
 
+Each finding below pairs the evidence with a recommendation.
+
 | # | Finding | Evidence | Recommendation |
 |---|---|---|---|
 | 1 | Late delivery is the normal outcome | 56.3% late, 32.6% on-time, 11.1% early. Flat all year | Treat it as a process problem, not a seasonal one |
@@ -89,7 +95,7 @@ These are patterns in one year of orders, not proof of why they happen.
 
 ## 🗄️ SQL Highlight
 
-I loaded the cleaned data into SQL Server as `ecommerce_shipping` and wrote 24 queries, grouped by skill: aggregates, CASE WHEN, window functions, CTEs, a stakeholder summary and a dashboard check. Each query has a short insight line. Q16-Q24 re-compute the dashboard numbers (KPIs, priority, countries, warehouse gap in pp, processing hours, ratings, returns, attempts, weather, cost per kg), so the Tableau report is checked against the database.
+The same numbers were rebuilt in SQL as an independent check. I loaded the cleaned data into SQL Server as `ecommerce_shipping` and wrote 24 queries, grouped by skill: aggregates, CASE WHEN, window functions, CTEs, a stakeholder summary and a dashboard check. Each query has a short insight line. Q16-Q24 re-compute the dashboard numbers (KPIs, priority, countries, warehouse gap in pp, processing hours, ratings, returns, attempts, weather, cost per kg), so the Tableau report is checked against the database.
 
 ```sql
 -- Each carrier's own worst shipping method (partitioned ranking)
@@ -111,6 +117,8 @@ Full file: `sql/e-commerce_delivery_analysis.sql`
 
 ## 📊 Dashboard Features
 
+The dashboard puts the findings in one place for the reader.
+
 | Page | Question it answers | What you see |
 |---|---|---|
 | 1. Executive Overview | How bad is it? | 5 KPI cards, Early / On-time / Delayed split, late % by priority, monthly trend, top 10 countries |
@@ -118,6 +126,7 @@ Full file: `sql/e-commerce_delivery_analysis.sql`
 | 3. Customer Impact & Actions | What does it cost, and what do we fix? | Ratings, returns, cost per kg, rating by attempts, key insights and recommended actions |
 
 ![Bottleneck Analysis](images/delivery_bottleneck_analysis.png)
+
 ![Customer Impact & Actions](images/customer_impact_and_actions.png)
 
 * **Filters:** order date, warehouse, carrier, customer segment, product category, shipping method and order priority
@@ -129,6 +138,8 @@ Tip: pick a carrier or shipping method in the filters and watch the late rate ch
 ---
 
 ## ⚠️ Limitations & Next Steps
+
+These findings should be read with the limits below in mind.
 
 **Limitations**
 
@@ -148,6 +159,8 @@ Tip: pick a carrier or shipping method in the filters and watch the late rate ch
 ---
 
 ## 🎓 What I Learned
+
+Looking back, these are the main lessons from the project.
 
 * Not to trust a pre-built column without checking it. My own calculation found 5,536 differences, all with a clear reason.
 * Why a signed delay column (keeps early deliveries) and a lateness-only column answer different questions.
