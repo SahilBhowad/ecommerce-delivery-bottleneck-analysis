@@ -28,7 +28,7 @@ Here is the short version before the detail.
 
 * **How big is the problem?** **56.3%** of orders arrive late. Only 1 in 3 arrives on time, and the rate stays between 55.5% and 57.7% every month, so it does not look like a seasonal blip.
 * **Where does it seem to start?** Before the parcel ships. Delayed orders spend **16.6 hours** in warehouse processing vs **8.8 hours** for early orders.
-* **Which route is the worst?** **GlobalExpress + International** is **77.6%** late. International is the weakest method for every carrier, and it is also the most expensive.
+* **Which route is the worst?** **GlobalExpress + International** is **77.6%** late. GlobalExpress is the worst carrier in every method, and International is the worst method for every carrier. International is also the most expensive method.
 * **Who gets served first?** Urgent orders are late **25.7%** of the time. Low-priority orders are late **81.7%** of the time.
 * **What goes with it?** Late orders average **2.7 stars** vs **4.2** for early and on-time orders, and **23.3%** of them are returned vs about **9%**.
 
@@ -42,24 +42,26 @@ Here is how I got from the raw data to those results.
 
 | Stage | What I did |
 |---|---|
-| Cleaning | Checked types and nulls, fixed the date column, removed duplicates, labelled empty return reasons as "Not returned" |
-| Integrity check | Compared the dataset's delay column with my own calculation and explained all 5,536 differences |
-| Features | Built a signed delay column and the Early / On-time / Delayed label |
-| Analysis | Groupby analysis and charts in Python by warehouse, carrier, method, priority, processing time, ratings, returns and cost |
-| SQL layer | 24 queries in SQL Server (aggregates, CASE WHEN, window functions, CTEs). The last 9 re-check every dashboard number |
-| Dashboard | 3-page Tableau report with filters, a heatmap and a benchmark against the network average |
+| Cleaning (Python) | Opened the file, checked column types and empty cells, fixed the date column, checked for duplicates (none found), labelled empty return reasons as "Not returned" |
+| Integrity check (Python) | Compared the dataset's delay column with my own calculation and explained all 5,538 differences |
+| Features (Python) | Built a signed delay column and the Early / On-time / Delayed label |
+| Analysis (Python) | Compared delays by warehouse, carrier, method, priority, processing time, ratings, returns and cost using tables and charts |
+| Dashboard (Tableau) | 3-page report with filters, a heatmap and a benchmark against the network average |
+| Validation (SQL Server) | 24 T-SQL queries (aggregates, CASE WHEN, window functions, CTEs) that test the main patterns again. The last 9 re-check every dashboard number |
 
 <details>
 <summary><b>📋 Full workflow: what I did, step by step (click to expand)</b></summary>
 
-1. **Looked at the raw file:** shape, column types and missing values.
-2. **Converted `order_date`** from text to a real date, after checking the actual format.
-3. **Handled the empty `return_reason` values.** They are empty because the order was never returned, so I labelled them "Not returned" and kept every row.
-4. **Checked the delay column.** The dataset's `delivery_delay_days` did not match `actual - promised` in 5,536 rows. All of them were early deliveries, because the dataset sets early deliveries to 0. After applying the same rule to my calculation, the differences dropped to 0.
-5. **Kept two delay columns.** `delivery_delay_days` shows lateness only. `delivery_variance_days` keeps early deliveries as negative numbers, so I could label each order Early, On-time or Delayed.
-6. **Explored the data** by warehouse, carrier, method, priority, processing time, ratings, returns and cost.
-7. **Repeated the numbers in SQL**, then **built the Tableau dashboard**.
-8. **Checked the dashboard against SQL** (Q16-Q24) so Python, SQL and Tableau all show the same numbers.
+1. **Opened the raw file in Python (pandas).** I looked at how many rows and columns it has, what type each column is, and which cells are empty. It has 50,000 rows and 30 columns.
+2. **Fixed the date column.** `order_date` was saved as plain text, so I changed it into a real date.
+3. **Checked for duplicate rows.** There were none.
+4. **Dealt with the empty `return_reason` cells.** 41,375 orders had it empty, because those orders were never returned. So I wrote "Not returned" in them and kept every row.
+5. **Checked the delay column.** The dataset has a `delivery_delay_days` column. I worked out `actual - promised` myself and compared the two. 5,538 rows were different, and all of them were early deliveries, because the dataset writes 0 for an early parcel. After I also counted early parcels as 0, the differences dropped to 0.
+6. **Kept two delay columns.** `delivery_delay_days` shows lateness only. `delivery_variance_days` keeps early parcels as negative numbers. With it, I labelled each order Early, On-time or Delayed.
+7. **Added a few helper columns:** order day, order month and shipping cost per kg.
+8. **Explored the data in Python** with tables and charts: by warehouse, carrier, shipping method, priority, processing time, ratings, returns and cost.
+9. **Built the Tableau dashboard** from the cleaned file that Python saved.
+10. **Checked the numbers in SQL Server.** I loaded the cleaned file there and wrote 24 queries. The first 15 test the main patterns again, and the last 9 (Q16-Q24) re-check every dashboard number, so Python, SQL and Tableau all show the same numbers.
 
 </details>
 
@@ -83,12 +85,12 @@ Each finding below pairs the evidence with a recommendation.
 | # | Finding | Evidence | Recommendation |
 |---|---|---|---|
 | 1 | Late delivery is the normal outcome | 56.3% late, 32.6% on-time, 11.1% early. Flat all year | Treat it as a process problem, not a seasonal one |
-| 2 | Delays appear to start before dispatch | Processing time: Early 8.8 h, On-time 12.5 h, Delayed 16.6 h | Cut processing time before dispatch |
-| 3 | One route is the weakest | GlobalExpress + International is 77.6% late. International is 57.5%-77.6% late for every carrier. Same Day is 20.9%-28.0% | Renegotiate the SLA or move International volume |
+| 2 | Delays appear to start before dispatch | Processing time: Early 8.8 h, On-time 12.5 h, Delayed 16.6 h | Cut warehouse processing time before dispatch |
+| 3 | One route is the weakest | GlobalExpress + International is 77.6% late. GlobalExpress is the worst carrier in every method, and International is the worst method for every carrier (57.5%-77.6%). Same Day is 20.9%-28.0% | Renegotiate the SLA with GlobalExpress for International, and review International volume |
 | 4 | Late rate falls as priority rises | Late: Low 81.7%, Normal 63.1%, High 43.7%, Urgent 25.7% | Extend priority handling to Normal and Low orders |
-| 5 | Sydney is the worst warehouse, but the gap is small | Sydney 1.32 days of delay and +1.26 pp. Singapore is best at -2.01 pp. All warehouses are within about ±2 pp | Audit Sydney first, but fix the network, not one site |
+| 5 | Sydney is the worst warehouse, but the gap is small | Sydney 1.32 days of delay and +1.26 pp. Singapore is best at -2.01 pp. All warehouses are within about ±2 pp | Review Sydney first, but fix the network, not one site |
 | 6 | Weather adds delay but does not explain it | Snow 3.2 days, Storm 2.8, Rain 1.4, Clear 0.5 | Pad promised dates in snow and storms |
-| 7 | Late orders have lower ratings and more returns | Rating 4.2 (early and on-time) vs 2.7 (delayed). Returns 9.3% and 9.4% vs 23.3%. Ratings by attempts: 3.4, 3.3, 2.4 | Protect on-time delivery and avoid third delivery attempts |
+| 7 | Late orders have lower ratings and more returns | Rating 4.2 (early and on-time) vs 2.7 (delayed). Returns 9.3% and 9.4% vs 23.3% (17.3% across all orders). Ratings by attempts: 3.4, 3.3, 2.4 | Protect on-time delivery and avoid third delivery attempts |
 | 8 | The costliest method is the least reliable | International $463.5 per kg vs Economy $106.5 | Review International pricing against its service level |
 
 *Berlin, New York, Paris and Sydney also have the highest delivery variance (1.85), so they are unpredictable as well as slow. These need better scheduling, not only faster work.*
@@ -145,6 +147,7 @@ These findings should be read with the limits below in mind.
 
 **Limitations**
 
+* This is a **sample dataset from Kaggle**, not real company data, so the results show how I would analyse the problem, not a real company's numbers.
 * The data shows **patterns, not causes**. It records weather, but not other reasons for delay such as traffic, staffing or carrier capacity.
 * Processing hours and late delivery are measured on the same orders, so the data shows they go together, not that processing time alone causes lateness.
 * Order priority changes the late rate much more than warehouse does, and I did not check whether it explains part of the differences between routes.
@@ -157,6 +160,7 @@ These findings should be read with the limits below in mind.
 **Next Steps**
 
 * Build a model that flags orders likely to be late when they are placed.
+* Compare routes inside each priority level, to see if priority explains the route differences.
 * Add cost data per warehouse and carrier to weigh each fix against its savings.
 * Track the same metrics every month to see the trend.
 
@@ -166,11 +170,12 @@ These findings should be read with the limits below in mind.
 
 Looking back, these are the main lessons from the project.
 
-* Not to trust a pre-built column without checking it. My own calculation found 5,536 differences, all with a clear reason.
+* Not to trust a pre-built column without checking it. My own calculation found 5,538 differences, all with a clear reason.
 * Why a signed delay column (keeps early deliveries) and a lateness-only column answer different questions.
 * How to use window functions and CTEs to compare each group with its own benchmark.
 * The difference between percent and percentage points, and how to build a network benchmark with a `FIXED` calculation in Tableau.
 * That one metric can be calculated in more than one way (cost per kg), so I should say which one I used.
+* That two things moving together (like processing hours and late delivery) is a link, not proof of cause, so I wrote down what the data cannot prove.
 * That the same numbers should match in Python, SQL and Tableau, so I checked them in all three.
 
 ---
@@ -182,7 +187,7 @@ ecommerce-delivery-bottleneck-analysis/
 ├── data/
 │   ├── e-commerce_Delivery_Raw.csv
 │   └── e-commerce_Delivery_cleaned.csv
-├── images/                         dashboard screenshots and charts
+├── images/                         dashboard screenshots
 ├── notebook/
 │   └── e-commerce_delivery_analysis.ipynb
 ├── sql/
