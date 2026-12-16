@@ -1,6 +1,6 @@
 # E-Commerce Delivery Performance Analysis
 
-**End-to-end analysis of 50,000 e-commerce orders (2026) using Python (pandas, seaborn), SQL Server and Tableau, to find why more than half of all orders arrive late, where the delay starts, and what it costs in ratings and returns.**
+**End-to-end analysis of 50,000 e-commerce orders (2026) using Python (pandas, seaborn), SQL Server and Tableau, to find which warehouses, carriers and shipping methods are linked to late deliveries, where the delay appears to start, and how late orders relate to ratings and returns.**
 
 📊 [View Live Tableau Dashboard](https://public.tableau.com/app/profile/sahil.bhowad/viz/E-CommerceShippingDeliveryPerformanceAnalysis/ExecutiveOverview?publish=yes) | 📓 [View Notebook](https://github.com/SahilBhowad/ecommerce-delivery-bottleneck-analysis/blob/main/notebook/e-commerce_delivery_analysis.ipynb) | 📥 [Download Tableau File](https://github.com/SahilBhowad/ecommerce-delivery-bottleneck-analysis/blob/main/tableau/E-Commerce%20Shipping%20%26%20Delivery%20Performance%20Analysis.twbx) | 🗄️ [View SQL Scripts](https://github.com/SahilBhowad/ecommerce-delivery-bottleneck-analysis/blob/main/sql/e-commerce_delivery_analysis.sql) | 📦 50,000 Orders Analyzed
 
@@ -8,11 +8,13 @@
 
 ## 📌 The Business Problem
 
-Imagine you run operations for an e-commerce company. Customers are complaining about late parcels, returns are going up and ratings are going down. The question:
+Imagine you are the data analyst at an e-commerce company. The operations head says customers are complaining about late parcels, ratings are low and many orders are returned. The question:
 
-> **Which warehouse, carrier and shipping method combinations cause the delays, and what is really driving them?**
+> **Which warehouse, carrier and shipping method combinations are linked to the delays, and what else is going on behind them?**
 
 **Data:** 1 Jan 2026 to 31 Dec 2026. 50,000 orders and 30 columns, including order dates, promised vs actual delivery days, warehouses, carriers, shipping methods, order priority, weather, delivery attempts, customer ratings and return reasons. I added 5 columns in Python: `order_day`, `order_month`, `shipping_cost_per_kg`, `delivery_variance_days` and `delivery_performance` (Early / On-time / Delayed).
+
+**Source:** sample dataset downloaded from Kaggle.
 
 ---
 
@@ -24,11 +26,11 @@ Imagine you run operations for an e-commerce company. Customers are complaining 
 
 Here is the short version before the detail.
 
-* **How big is the problem?** **56.3%** of orders arrive late. Only 1 in 3 arrives on time, and the rate stays between 55.5% and 57.7% every month. It is built into the process, not a seasonal blip.
-* **Where does it start?** Inside the warehouse. Delayed orders spend **16.6 hours** in processing vs **8.8 hours** for early orders.
+* **How big is the problem?** **56.3%** of orders arrive late. Only 1 in 3 arrives on time, and the rate stays between 55.5% and 57.7% every month, so it does not look like a seasonal blip.
+* **Where does it seem to start?** Before the parcel ships. Delayed orders spend **16.6 hours** in warehouse processing vs **8.8 hours** for early orders.
 * **Which route is the worst?** **GlobalExpress + International** is **77.6%** late. International is the weakest method for every carrier, and it is also the most expensive.
 * **Who gets served first?** Urgent orders are late **25.7%** of the time. Low-priority orders are late **81.7%** of the time.
-* **Who pays?** The customer. Ratings fall from **4.2 to 2.7 stars**, and returns jump from about **9%** to **23.3%**.
+* **What goes with it?** Late orders average **2.7 stars** vs **4.2** for early and on-time orders, and **23.3%** of them are returned vs about **9%**.
 
 These are patterns in one year of orders, not proof of why they happen.
 
@@ -81,12 +83,12 @@ Each finding below pairs the evidence with a recommendation.
 | # | Finding | Evidence | Recommendation |
 |---|---|---|---|
 | 1 | Late delivery is the normal outcome | 56.3% late, 32.6% on-time, 11.1% early. Flat all year | Treat it as a process problem, not a seasonal one |
-| 2 | The delay starts in the warehouse | Processing time: Early 8.8 h, On-time 12.5 h, Delayed 16.6 h | Cut processing time before dispatch |
+| 2 | Delays appear to start before dispatch | Processing time: Early 8.8 h, On-time 12.5 h, Delayed 16.6 h | Cut processing time before dispatch |
 | 3 | One route is the weakest | GlobalExpress + International is 77.6% late. International is 57.5%-77.6% late for every carrier. Same Day is 20.9%-28.0% | Renegotiate the SLA or move International volume |
-| 4 | Priority only protects the top tier | Late: Low 81.7%, Normal 63.1%, High 43.7%, Urgent 25.7% | Extend priority handling to Normal and Low orders |
+| 4 | Late rate falls as priority rises | Late: Low 81.7%, Normal 63.1%, High 43.7%, Urgent 25.7% | Extend priority handling to Normal and Low orders |
 | 5 | Sydney is the worst warehouse, but the gap is small | Sydney 1.32 days of delay and +1.26 pp. Singapore is best at -2.01 pp. All warehouses are within about ±2 pp | Audit Sydney first, but fix the network, not one site |
 | 6 | Weather adds delay but does not explain it | Snow 3.2 days, Storm 2.8, Rain 1.4, Clear 0.5 | Pad promised dates in snow and storms |
-| 7 | Late delivery hurts customers | Rating 4.2 (early and on-time) vs 2.7 (delayed). Returns 9.3% and 9.4% vs 23.3%. Ratings by attempts: 3.4, 3.3, 2.4 | Protect on-time delivery and avoid third delivery attempts |
+| 7 | Late orders have lower ratings and more returns | Rating 4.2 (early and on-time) vs 2.7 (delayed). Returns 9.3% and 9.4% vs 23.3%. Ratings by attempts: 3.4, 3.3, 2.4 | Protect on-time delivery and avoid third delivery attempts |
 | 8 | The costliest method is the least reliable | International $463.5 per kg vs Economy $106.5 | Review International pricing against its service level |
 
 *Berlin, New York, Paris and Sydney also have the highest delivery variance (1.85), so they are unpredictable as well as slow. These need better scheduling, not only faster work.*
@@ -144,6 +146,8 @@ These findings should be read with the limits below in mind.
 **Limitations**
 
 * The data shows **patterns, not causes**. It records weather, but not other reasons for delay such as traffic, staffing or carrier capacity.
+* Processing hours and late delivery are measured on the same orders, so the data shows they go together, not that processing time alone causes lateness.
+* Order priority changes the late rate much more than warehouse does, and I did not check whether it explains part of the differences between routes.
 * It covers **one year (2026)**, so I cannot say if the problem is getting better or worse over time.
 * Warehouse differences are small (about ±2 pp), so warehouse rankings should be read with care.
 * Cost per kg is an average of each order's cost ÷ weight, which light parcels inflate. The ranking of methods stays the same with total cost ÷ total weight.
